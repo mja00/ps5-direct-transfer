@@ -25,8 +25,11 @@ make
 
 ## PC setup
 
-Connect the cable, then give the PC's port the other address of the link. This
-uses NetworkManager; replace `eno1` with your interface.
+Connect the cable, then give the PC's port the other address of the link.
+
+### Linux
+
+This uses NetworkManager; replace `eno1` with your interface.
 
 ```sh
 nmcli con add type ethernet ifname eno1 con-name ps5-direct \
@@ -35,12 +38,51 @@ nmcli con add type ethernet ifname eno1 con-name ps5-direct \
 nmcli con up ps5-direct
 ```
 
+### Windows
+
+The Windows steps in this README have not been tested on a Windows PC yet.
+
+Open PowerShell as administrator and find the name of the port the PS5 is
+plugged into:
+
+```powershell
+Get-NetAdapter -Physical
+```
+
+Set its address, replacing `Ethernet` with that name. Don't pick the adapter you
+use for internet, since this replaces its settings.
+
+```powershell
+netsh interface ipv4 set address name="Ethernet" source=static address=10.55.0.1 mask=255.255.255.252 store=persistent
+```
+
+The setting survives reboots. To undo it:
+
+```powershell
+netsh interface ipv4 set address name="Ethernet" source=dhcp
+```
+
 ## Run
 
-Send it once to an ELF loader, using the PS5's Wi-Fi address:
+Get `ethftp.elf` from the
+[latest release](https://github.com/mja00/ps5-direct-transfer/releases/latest)
+or build it, then send it once to an ELF loader, using the PS5's Wi-Fi address.
+
+Linux:
 
 ```sh
 socat -t 5 - TCP:PS5_WIFI_IP:9021 < ethftp.elf
+```
+
+Windows, in PowerShell from the folder with the ELF:
+
+```powershell
+$elf = [IO.File]::ReadAllBytes("$PWD/ethftp.elf")
+$tcp = New-Object Net.Sockets.TcpClient('PS5_WIFI_IP', 9021)
+$tcp.GetStream().Write($elf, 0, $elf.Length)
+$tcp.Client.Shutdown('Send')
+Start-Sleep 5
+$tcp.Close()
 ```
 
 Then connect any FTP client to `ftp://10.55.0.2:2122`:
@@ -48,6 +90,10 @@ Then connect any FTP client to `ftp://10.55.0.2:2122`:
 ```sh
 curl -T file.bin ftp://10.55.0.2:2122/data/
 ```
+
+In PowerShell, type `curl.exe` instead of `curl`. For a graphical client, use one
+with passive mode, such as WinSCP or FileZilla. The built-in `ftp.exe` only does
+active mode, which Windows Firewall may block.
 
 Do not use a client that splits one file into several upload streams: the server
 sets the file length when each stream ends, which can corrupt the file.
@@ -61,6 +107,12 @@ through its upload API:
 curl -X POST -H 'X-PLDMGR-Request: 1' \
   -H 'Content-Type: application/octet-stream' --data-binary @ethftp.elf \
   'http://PS5_WIFI_IP:8084/manage:upload?filename=ethftp.elf&mode=new'
+```
+
+In PowerShell:
+
+```powershell
+curl.exe -X POST -H "X-PLDMGR-Request: 1" -H "Content-Type: application/octet-stream" --data-binary "@ethftp.elf" "http://PS5_WIFI_IP:8084/manage:upload?filename=ethftp.elf&mode=new"
 ```
 
 Then add `ethftp` to the sequence on its Autoload page. Use `mode=replace` to
@@ -82,8 +134,9 @@ ethftp receives and writes 4 MB blocks in parallel.
 
 ## Troubleshooting
 
-- **No reply from `10.55.0.2`:** check that the PC side is up with
-  `nmcli con up ps5-direct`, then launch `ethftp.elf` again.
+- **No reply from `10.55.0.2`:** check that the PC's port has the address
+  `10.55.0.1` (Linux: `nmcli con up ps5-direct`, Windows: `ipconfig`), then
+  launch `ethftp.elf` again.
 - **Turn the link off:** reboot the PS5 without autoloading `ethftp`.
 - **Rest mode** is untested.
 
