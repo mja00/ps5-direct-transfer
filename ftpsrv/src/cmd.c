@@ -181,15 +181,6 @@ ftp_data_printf(ftp_env_t *env, const char *fmt, ...) {
 
 
 /**
- * Read data from an existing data connection.
- **/
-static int
-ftp_data_read(ftp_env_t *env, void *buf, size_t count) {
-  return recv(env->data_fd, buf, count, 0);
-}
-
-
-/**
  * Close the data connection.
  **/
 int
@@ -998,7 +989,6 @@ ftp_cmd_STOR(ftp_env_t *env, const char* arg) {
   off_t off = env->data_offset;
   char pathbuf[PATH_MAX];
   int err = 0;
-  ssize_t len;
   int fd;
 
   env->data_offset = 0;
@@ -1035,20 +1025,7 @@ ftp_cmd_STOR(ftp_env_t *env, const char* arg) {
     return err;
   }
 
-  while((len=ftp_data_read(env, env->readbuf, env->readbuf_size)) > 0) {
-    if(io_nwrite(fd, env->readbuf, len)) {
-      err = ftp_perror(env);
-      ftp_data_close(env);
-      if(ftruncate(fd, off)) {
-	FTP_LOG_PERROR("ftruncate");
-      }
-      close(fd);
-      return err;
-    }
-    off += len;
-  }
-
-  if(len < 0) {
+  if(io_recv_file(env->data_fd, fd, &off)) {
     err = ftp_perror(env);
     ftp_data_close(env);
     if(ftruncate(fd, off)) {

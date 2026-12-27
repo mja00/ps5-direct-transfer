@@ -18,4 +18,4 @@ along with this program; see the file COPYING. If not, see
 
 #pragma once
 
-int ftp_serve(uint16_t port, int notify_user);
+int ftp_serve(const char *addr, uint16_t port, int notify_user);

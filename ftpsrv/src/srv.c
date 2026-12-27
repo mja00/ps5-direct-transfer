@@ -283,10 +283,10 @@ ftp_thread(void *args) {
 
 
 /**
- * Serve FTP on a given port.
+ * Serve FTP on a given port, on one address or on all of them if addr is NULL.
  **/
 int
-ftp_serve(uint16_t port, int notify_user) {
+ftp_serve(const char *addr, uint16_t port, int notify_user) {
   struct sockaddr_in server_addr;
   struct sockaddr_in client_addr;
   char ip[INET_ADDRSTRLEN];
@@ -332,6 +332,10 @@ ftp_serve(uint16_t port, int notify_user) {
     struct sockaddr_in *in = (struct sockaddr_in*)ifa->ifa_addr;
     inet_ntop(AF_INET, &(in->sin_addr), ip, sizeof(ip));
 
+    if(addr && strcmp(addr, ip)) {
+      continue;
+    }
+
     // skip interfaces without an ip
     if(!strncmp("0.", ip, 2)) {
       continue;
@@ -363,7 +367,7 @@ ftp_serve(uint16_t port, int notify_user) {
 
   memset(&server_addr, 0, sizeof(server_addr));
   server_addr.sin_family = AF_INET;
-  server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  server_addr.sin_addr.s_addr = addr ? inet_addr(addr) : htonl(INADDR_ANY);
   server_addr.sin_port = htons(port);
 
   if(bind(srvfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) != 0) {

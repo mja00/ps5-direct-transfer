@@ -38,6 +38,13 @@ int io_nwrite(int fd, const void* buf, size_t n);
 
 
 /**
+ * Receive a socket until end of stream into a file, receiving and writing in
+ * parallel. Adds the number of bytes written to off, also on failure.
+ **/
+int io_recv_file(int sock, int fd, off_t *off);
+
+
+/**
  * Copy exactly N bytes from one file descriptor to another.
  **/
 int io_ncopy(int fd_in, int fd_out, size_t size);

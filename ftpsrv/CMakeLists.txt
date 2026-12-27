@@ -9,6 +9,7 @@ project(ftpsrv C)
 set(FTPSRV_POSIX_SRC
     src/cmd.c
     src/io.c
+    src/io-recv.c
     src/notify.c
     src/self.c
     src/sha256.c

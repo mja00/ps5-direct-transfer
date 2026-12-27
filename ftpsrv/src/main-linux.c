@@ -47,7 +47,7 @@ main(int argc, char* argv[]) {
   signal(SIGPIPE, SIG_IGN);
 
   while(1) {
-    ftp_serve(port, notify_user);
+    ftp_serve(NULL, port, notify_user);
     notify_user = 0;
     sleep(3);
   }
