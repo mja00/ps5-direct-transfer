@@ -1,0 +1,101 @@
+# ps5-direct-transfer
+
+Fast file transfers to a jailbroken PS5 over a direct Ethernet cable, while the
+console stays on Wi-Fi for everything else.
+
+`ethftp.elf` is a single payload that:
+
+- brings up the PS5's unused `eth0` with the address `10.55.0.2/30`, without
+  touching Wi-Fi or the default route
+- checks the link every 2 seconds and restores it if the system resets it
+- serves FTP on `10.55.0.2:2122` only, using a patched
+  [ftpsrv](https://github.com/ps5-payload-dev/ftpsrv)
+
+Launching it again replaces the running copy. It can run next to a stock
+`ftpsrv` on port 2121.
+
+## Build
+
+Needs the [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk), expected in
+`~/.local/opt/ps5-payload-sdk` unless `PS5_PAYLOAD_SDK` is set.
+
+```sh
+make
+```
+
+## PC setup
+
+Connect the cable, then give the PC's port the other address of the link. This
+uses NetworkManager; replace `eno1` with your interface.
+
+```sh
+nmcli con add type ethernet ifname eno1 con-name ps5-direct \
+  ipv4.method manual ipv4.addresses 10.55.0.1/30 ipv4.never-default yes \
+  ipv6.method disabled connection.autoconnect yes
+nmcli con up ps5-direct
+```
+
+## Run
+
+Send it once to an ELF loader, using the PS5's Wi-Fi address:
+
+```sh
+socat -t 5 - TCP:PS5_WIFI_IP:9021 < ethftp.elf
+```
+
+Then connect any FTP client to `ftp://10.55.0.2:2122`:
+
+```sh
+curl -T file.bin ftp://10.55.0.2:2122/data/
+```
+
+Do not use a client that splits one file into several upload streams: the server
+sets the file length when each stream ends, which can corrupt the file.
+
+## Autoload
+
+Install it in [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)
+through its upload API:
+
+```sh
+curl -X POST -H 'X-PLDMGR-Request: 1' \
+  -H 'Content-Type: application/octet-stream' --data-binary @ethftp.elf \
+  'http://PS5_WIFI_IP:8084/manage:upload?filename=ethftp.elf&mode=new'
+```
+
+Then add `ethftp` to the sequence on its Autoload page. Use `mode=replace` to
+update an installed copy. Copying the ELF into `payloads/local/` over FTP does
+not work, because Payload Manager 0.6.6 only lists payloads in their own folder.
+
+## Performance
+
+Single runs over a gigabit link, one FTP stream, writing to `/data`:
+
+| Upload of one 4 GB file | MB/s |
+|---|---|
+| stock ftpsrv | 84.9 |
+| ethftp | 117.6 |
+
+Write speed on `/data` depends on the block size: 128 KB blocks reach 44 MB/s and
+4 MB blocks 221 MB/s. Stock ftpsrv writes whatever each receive returns, while
+ethftp receives and writes 4 MB blocks in parallel.
+
+## Troubleshooting
+
+- **No reply from `10.55.0.2`:** check that the PC side is up with
+  `nmcli con up ps5-direct`, then launch `ethftp.elf` again.
+- **Turn the link off:** reboot the PS5 without autoloading `ethftp`.
+- **Rest mode** is untested.
+
+## Layout
+
+- `main.c`: entry point, link watcher and FTP server loop
+- `ethlink.c`: `eth0` setup
+- `ftpsrv/`: ftpsrv at upstream commit `0bda5c6`, plus our patch. The upload path
+  is in `src/io-recv.c`; `ftp_serve` also takes a bind address.
+- `ifprobe.c`: prints the PS5's network interfaces, changes nothing
+- `bench.c`: measures `/data` write speed, then network receive speed on port 9555
+
+## License
+
+GPL-3.0-or-later, like ftpsrv. See `LICENSE`.
