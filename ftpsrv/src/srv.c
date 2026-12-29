@@ -82,6 +82,10 @@ static ftp_command_t commands[] = {
   {"MTRW", ftp_cmd_MTRW},
   {"SELF", ftp_cmd_SELF},
   {"CHMOD", ftp_cmd_CHMOD},
+#ifdef __PROSPERO__
+  {"PKGINST", ftp_cmd_PKGINST},
+  {"PKGSTAT", ftp_cmd_PKGSTAT},
+#endif
 
   // duplicates that ensure commands are 4 bytes long
   {"XCUP", ftp_cmd_CDUP},

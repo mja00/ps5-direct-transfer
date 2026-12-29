@@ -81,6 +81,10 @@ int ftp_cmd_KILL(ftp_env_t *env, const char* arg);
 int ftp_cmd_MTRW(ftp_env_t *env, const char* arg);
 int ftp_cmd_CHMOD(ftp_env_t *env, const char* arg);
 int ftp_cmd_SELF(ftp_env_t *env, const char* arg);
+#ifdef __PROSPERO__
+int ftp_cmd_PKGINST(ftp_env_t *env, const char* arg);
+int ftp_cmd_PKGSTAT(ftp_env_t *env, const char* arg);
+#endif
 
 
 /**

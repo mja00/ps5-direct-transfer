@@ -34,6 +34,7 @@ set(FTPSRV_PS4_SRC
 
 set(FTPSRV_PS5_SRC
     ${FTPSRV_POSIX_SRC}
+    src/cmd-pkg.c
     src/cmd-prospero.c
     src/io-freebsd.c
     src/main-prospero.c

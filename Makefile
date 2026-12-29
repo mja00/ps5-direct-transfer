@@ -4,7 +4,7 @@ include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 CFLAGS := -Wall -Wextra -Werror -O2
 
-FTPSRV_SRC := $(addprefix ftpsrv/src/, cmd.c cmd-prospero.c io.c io-freebsd.c \
+FTPSRV_SRC := $(addprefix ftpsrv/src/, cmd.c cmd-pkg.c cmd-prospero.c io.c io-freebsd.c \
 	io-recv.c notify.c self.c self-prospero.c sha256.c srv.c)
 
 all: ethftp.elf ifprobe.elf bench.elf
